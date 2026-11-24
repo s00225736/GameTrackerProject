@@ -9,7 +9,7 @@ import androidx.room.OnConflictStrategy
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface GameDoa {
+interface GameDao {
 
     //Create
     @Insert(onConflict = OnConflictStrategy.REPLACE)
