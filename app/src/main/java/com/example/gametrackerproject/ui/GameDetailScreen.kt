@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,11 +34,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.gametrackerproject.ui.components.GamePhotoCard
 import com.example.gametrackerproject.ui.components.StarRatingDisplay
 
 /**
- * Detail screen showing a single game log from Room, with Edit (UPDATE)
- * and Delete (DELETE with confirmation dialog) actions.
+ * Detail screen showing a single game log from Room (including its captured CameraX photo),
+ * with Edit (UPDATE) and Delete (DELETE with confirmation dialog) actions.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +79,9 @@ fun GameDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Display the captured CameraX photo if one was saved with this log
+                GamePhotoCard(photoPath = currentGame.photoUri)
+
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
