@@ -1,5 +1,9 @@
 package com.example.gametrackerproject.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,18 +41,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.example.gametrackerproject.data.DataSource
 import com.example.gametrackerproject.data.GameEntity
 import com.example.gametrackerproject.data.GameSuggestion
+import com.example.gametrackerproject.ui.components.CameraCaptureDialog
+import com.example.gametrackerproject.ui.components.GamePhotoCard
 import com.example.gametrackerproject.ui.components.SelectOptionRow
 import com.example.gametrackerproject.ui.components.StarRatingDisplay
 import kotlinx.coroutines.flow.firstOrNull
 
 /**
  * Form screen for creating a new game log (CREATE) or editing an existing one (UPDATE).
- * Supports pre-filled catalog selections, live autocomplete suggestions, and input validation.
+ * Includes live autocomplete suggestions, validation, and CameraX photo capture.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,11 +69,12 @@ fun LogGameScreen(
     prefillPlatform: String = ""
 ) {
     val isEditing = gameId != -1
+    val context = LocalContext.current
 
     // Collect games already saved in Room so they also appear in autocomplete suggestions
     val loggedGames by viewModel.allGames.collectAsState()
 
-    // Form state variables managed in Compose (pre-filled if selected from Search catalog)
+    // Form state variables managed in Compose
     var title by remember { mutableStateOf(prefillTitle) }
     var platform by remember {
         mutableStateOf(
@@ -72,13 +84,27 @@ fun LogGameScreen(
     }
     var status by remember { mutableStateOf(DataSource.statuses.first()) }
     var rating by remember { mutableFloatStateOf(4f) }
-    var dateLogged by remember { mutableStateOf("03/12/2026") }
+    var dateLogged by remember { mutableStateOf("07/12/2026") }
     var review by remember { mutableStateOf("") }
-    var existingPhotoUri by remember { mutableStateOf<String?>(null) }
+    var photoUri by remember { mutableStateOf<String?>(null) }
 
-    // Controls validation error state and autocomplete dropdown visibility
+    // Controls validation error state, autocomplete dropdown, and CameraX dialog
     var showTitleError by remember { mutableStateOf(false) }
     var showSuggestions by remember { mutableStateOf(false) }
+    var showCameraDialog by remember { mutableStateOf(false) }
+    var showPermissionDeniedText by remember { mutableStateOf(false) }
+
+    // Runtime permission launcher for CAMERA
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            showPermissionDeniedText = false
+            showCameraDialog = true
+        } else {
+            showPermissionDeniedText = true
+        }
+    }
 
     // Combine previously logged games with the sample catalog without duplicate titles
     val allSuggestions = remember(loggedGames) {
@@ -109,7 +135,7 @@ fun LogGameScreen(
                 rating = existingGame.rating
                 dateLogged = existingGame.dateLogged
                 review = existingGame.review
-                existingPhotoUri = existingGame.photoUri
+                photoUri = existingGame.photoUri
                 showSuggestions = false
             }
         }
@@ -157,7 +183,7 @@ fun LogGameScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 2. Live Autocomplete Suggestions Card (appears directly below the title box)
+            // 2. Live Autocomplete Suggestions Card
             if (showSuggestions && filteredSuggestions.isNotEmpty()) {
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Column {
@@ -226,7 +252,7 @@ fun LogGameScreen(
                 )
             }
 
-            // 5. Platform Selection (Cupcake codelab radio buttons)
+            // 5. Platform Selection
             Column {
                 Text(
                     text = "Platform",
@@ -242,7 +268,7 @@ fun LogGameScreen(
                 }
             }
 
-            // 6. Status Selection (Played / Playing / Backlog)
+            // 6. Status Selection
             Column {
                 Text(
                     text = "Status",
@@ -258,7 +284,64 @@ fun LogGameScreen(
                 }
             }
 
-            // 7. Multi-line Review Input
+            // 7. CameraX Photo Capture Section
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Game Case / Setup Photo (Optional)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Show preview if a photo has been captured
+                GamePhotoCard(photoPath = photoUri)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val hasPermission = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.CAMERA
+                            ) == PackageManager.PERMISSION_GRANTED
+
+                            if (hasPermission) {
+                                showCameraDialog = true
+                            } else {
+                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (photoUri == null) "Take Game Photo" else "Retake Photo")
+                    }
+
+                    if (photoUri != null) {
+                        OutlinedButton(
+                            onClick = { photoUri = null }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Remove Photo",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                if (showPermissionDeniedText) {
+                    Text(
+                        text = "Camera permission is required to take a game photo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            // 8. Multi-line Review Input
             OutlinedTextField(
                 value = review,
                 onValueChange = { review = it },
@@ -267,28 +350,29 @@ fun LogGameScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 8. Save Button (Validates input before writing to Room)
+            // 9. Save Button (Validates input and populates catalog year/director in Room)
             Button(
                 onClick = {
                     if (title.isBlank()) {
                         showTitleError = true
                     } else {
+                        val metadata = DataSource.findGameMetadata(title)
                         val gameEntry = GameEntity(
                             id = if (isEditing) gameId.toLong() else 0L,
                             title = title.trim(),
-                            director = "",
-                            releaseYear = "",
+                            director = metadata.director,
+                            releaseYear = metadata.releaseYear,
                             platform = platform,
                             status = status,
                             rating = rating,
                             review = review.trim(),
                             dateLogged = dateLogged.trim(),
-                            photoUri = existingPhotoUri
+                            photoUri = photoUri
                         )
                         if (isEditing) {
-                            viewModel.updateGame(gameEntry) // UPDATE in Room
+                            viewModel.updateGame(gameEntry)
                         } else {
-                            viewModel.addGame(gameEntry)    // CREATE in Room
+                            viewModel.addGame(gameEntry)
                         }
                         onNavigateBack()
                     }
@@ -298,5 +382,18 @@ fun LogGameScreen(
                 Text(if (isEditing) "Update Game" else "Save Game Log")
             }
         }
+    }
+
+    // Full-screen CameraX capture dialog
+    if (showCameraDialog) {
+        CameraCaptureDialog(
+            onPhotoCaptured = { savedPath ->
+                photoUri = savedPath
+                showCameraDialog = false
+            },
+            onDismiss = {
+                showCameraDialog = false
+            }
+        )
     }
 }

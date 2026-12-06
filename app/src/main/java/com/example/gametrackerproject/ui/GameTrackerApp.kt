@@ -133,7 +133,7 @@ fun GameTrackerApp(viewModel: GameViewModel) {
                         viewModel = viewModel,
                         onSearchClick = { navController.navigate(GameScreen.Search.name) },
                         onGameClick = { gameId ->
-                            navController.navigate("${GameScreen.GameDetail.name}/$gameId")
+                            navController.navigate("${GameScreen.GameDetail.name}/$gameId?gameTitle=")
                         }
                     )
                 }
@@ -174,14 +174,11 @@ fun GameTrackerApp(viewModel: GameViewModel) {
                         viewModel = viewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onGameClick = { gameId ->
-                            navController.navigate("${GameScreen.GameDetail.name}/$gameId")
+                            navController.navigate("${GameScreen.GameDetail.name}/$gameId?gameTitle=")
                         },
-                        onCatalogGameClick = { title, platform ->
+                        onCatalogGameClick = { title ->
                             val encodedTitle = Uri.encode(title)
-                            val encodedPlatform = Uri.encode(platform)
-                            navController.navigate(
-                                "${GameScreen.LogGame.name}?gameId=-1&prefillTitle=$encodedTitle&prefillPlatform=$encodedPlatform"
-                            )
+                            navController.navigate("${GameScreen.GameDetail.name}/-1?gameTitle=$encodedTitle")
                         }
                     )
                 }
@@ -191,24 +188,39 @@ fun GameTrackerApp(viewModel: GameViewModel) {
                     ActivityScreen(
                         viewModel = viewModel,
                         onGameClick = { gameId ->
-                            navController.navigate("${GameScreen.GameDetail.name}/$gameId")
+                            navController.navigate("${GameScreen.GameDetail.name}/$gameId?gameTitle=")
                         }
                     )
                 }
 
-                // 5. Game Detail Screen (READ, UPDATE trigger & DELETE)
+                // 5. Game Detail Screen (Supports both logged games and unlogged catalog games)
                 composable(
-                    route = "${GameScreen.GameDetail.name}/{gameId}",
-                    arguments = listOf(navArgument("gameId") { type = NavType.IntType })
+                    route = "${GameScreen.GameDetail.name}/{gameId}?gameTitle={gameTitle}",
+                    arguments = listOf(
+                        navArgument("gameId") { type = NavType.IntType },
+                        navArgument("gameTitle") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
                 ) { backStackEntry ->
-                    val id = backStackEntry.arguments?.getInt("gameId") ?: 0
+                    val id = backStackEntry.arguments?.getInt("gameId") ?: -1
+                    val gameTitle = backStackEntry.arguments?.getString("gameTitle") ?: ""
                     GameDetailScreen(
                         gameId = id,
+                        gameTitle = gameTitle,
                         viewModel = viewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onEditGame = { editId ->
                             navController.navigate(
                                 "${GameScreen.LogGame.name}?gameId=$editId&prefillTitle=&prefillPlatform="
+                            )
+                        },
+                        onLogNewGame = { titleToLog, defaultPlatform ->
+                            val encodedTitle = Uri.encode(titleToLog)
+                            val encodedPlatform = Uri.encode(defaultPlatform)
+                            navController.navigate(
+                                "${GameScreen.LogGame.name}?gameId=-1&prefillTitle=$encodedTitle&prefillPlatform=$encodedPlatform"
                             )
                         }
                     )
