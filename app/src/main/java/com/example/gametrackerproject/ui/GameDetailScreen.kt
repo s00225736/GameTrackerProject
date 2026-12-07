@@ -10,16 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,41 +44,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gametrackerproject.data.DataSource
+import com.example.gametrackerproject.ui.components.GamePhotoCard
 import com.example.gametrackerproject.ui.components.GamePosterCard
 import com.example.gametrackerproject.ui.components.StarRatingDisplay
+import java.util.Locale
 
 /**
- * Detail screen showing a single game log from Room (UPDATE/DELETE)
- * or catalog metadata for unlogged catalog games (with "Log This Game" action),
- * featuring a Letterboxd-style header banner and GamePosterCard.
+ * Letterboxd-inspired Game Detail screen matching our wireframe:
+ * 1. Top backdrop banner
+ * 2. Left: Title, Year, Director, Description | Right: Vertical 2:3 Game Poster
+ * 3. General Ratings card
+ * 4. User's personal rating & log details (or "Log This Game" prompt if not logged yet)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameDetailScreen(
     gameId: Int,
-    gameTitle: String = "",
     viewModel: GameViewModel,
     onNavigateBack: () -> Unit,
     onEditGame: (Int) -> Unit,
-    onLogNewGame: (String, String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gameTitle: String = "",
+    onLogNewGame: (String, String) -> Unit = { _, _ -> }
 ) {
-    val roomGame by if (gameId != -1) {
-        viewModel.getGameById(gameId).collectAsState(initial = null)
-    } else {
-        remember { mutableStateOf(null) }
-    }
-
-    val titleToUse = roomGame?.title ?: gameTitle
-    val metadata = remember(titleToUse) {
-        if (titleToUse.isNotBlank()) DataSource.findGameMetadata(titleToUse) else null
-    }
-
+    val allGames by viewModel.allGames.collectAsState()
+    val gameById by viewModel.getGameById(gameId).collectAsState(initial = null)
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val meta = metadata ?: DataSource.findGameMetadata("Game")
-    val accentColor = meta.accentColor
-    val posterResId = meta.posterResId
+    // If opened by ID, use that Room log; if opened from Search catalog, check if already logged
+    val currentGame = if (gameId != -1) {
+        gameById
+    } else {
+        allGames.find { it.title.equals(gameTitle.trim(), ignoreCase = true) }
+    }
+
+    val resolvedTitle = currentGame?.title ?: gameTitle
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -92,192 +93,237 @@ fun GameDetailScreen(
             }
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Header banner with accentColor gradient
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor,
-                                accentColor.copy(alpha = 0.7f),
-                                MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    )
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = (roomGame?.platform ?: meta.defaultPlatform).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                )
+        if (resolvedTitle.isBlank()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Loading game details...")
             }
+        } else {
+            val metadata = remember(resolvedTitle) {
+                DataSource.findGameMetadata(resolvedTitle)
+            }
+            val displayYear = currentGame?.releaseYear?.ifBlank { metadata.releaseYear } ?: metadata.releaseYear
+            val displayDirector = currentGame?.director?.ifBlank { metadata.director } ?: metadata.director
+            val displayPlatform = currentGame?.platform ?: metadata.defaultPlatform
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
-                // Title, description & poster card in a Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.Top
+                // 1. Top Backdrop Header Banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    metadata.accentColor,
+                                    metadata.accentColor.copy(alpha = 0.45f),
+                                    MaterialTheme.colorScheme.background
+                                )
+                            )
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.TopEnd
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = titleToUse.ifBlank { "Game Details" },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            text = "${meta.releaseYear} • Directed by ${meta.director}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Text(
-                            text = meta.description,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-
-                    GamePosterCard(
-                        title = titleToUse,
-                        releaseYear = meta.releaseYear,
-                        platform = roomGame?.platform ?: meta.defaultPlatform,
-                        accentColor = accentColor,
-                        posterResId = posterResId
+                    Text(
+                        text = displayPlatform.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White.copy(alpha = 0.85f)
                     )
                 }
 
-                // General Rating Card
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    // 2. Split Header: Info on Left, Vertical 2:3 Poster on Right
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "General Rating",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = resolvedTitle,
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold
                             )
+
                             Text(
-                                text = "${meta.generalRating} / 5.0",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                text = "$displayYear • Directed by $displayDirector",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            Text(
+                                text = metadata.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { meta.generalRating / 5f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp),
-                            color = accentColor,
+
+                        // Vertical 2:3 Game Poster Card on the Right
+                        GamePosterCard(
+                            title = resolvedTitle,
+                            releaseYear = displayYear,
+                            platform = displayPlatform,
+                            accentColor = metadata.accentColor,
+                            posterResId = metadata.posterResId
                         )
                     }
-                }
 
-                val currentGame = roomGame
-                if (currentGame != null) {
+                    // 3. General Community Ratings Card
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "Your Game Log",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "General Rating",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = String.format(Locale.US, "%.1f / 5.0", metadata.generalRating),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
 
-                            StarRatingDisplay(
-                                rating = currentGame.rating,
-                                onRatingSelected = {}
-                            )
-
-                            HorizontalDivider()
-
-                            DetailRow(label = "Status", value = currentGame.status)
-                            DetailRow(label = "Platform", value = currentGame.platform)
-                            DetailRow(label = "Date Logged", value = currentGame.dateLogged)
-
-                            HorizontalDivider()
-
-                            Text(
-                                text = "Your Review",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = currentGame.review.ifBlank { "No review written for this game yet." },
-                                style = MaterialTheme.typography.bodyMedium
+                            LinearProgressIndicator(
+                                progress = { metadata.generalRating / 5f },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
                             )
                         }
                     }
 
-                    Button(
-                        onClick = { onEditGame(currentGame.id.toInt()) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null)
-                        Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                        Text("Edit Game Log")
-                    }
+                    // 4. User Log Section (Shows existing log OR "Log This Game" if not logged yet)
+                    if (currentGame != null) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Your Game Log",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
 
-                    OutlinedButton(
-                        onClick = { showDeleteDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                        Text(
-                            text = "Delete Game Log",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                } else {
-                    Button(
-                        onClick = { onLogNewGame(titleToUse, meta.defaultPlatform) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Log This Game")
+                                StarRatingDisplay(
+                                    rating = currentGame.rating,
+                                    onRatingSelected = {}
+                                )
+
+                                HorizontalDivider()
+
+                                DetailRow(label = "Status", value = currentGame.status)
+                                DetailRow(label = "Platform", value = currentGame.platform)
+                                DetailRow(label = "Date Logged", value = currentGame.dateLogged)
+
+                                HorizontalDivider()
+
+                                Text(
+                                    text = "Your Review",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = currentGame.review.ifBlank { "No review written for this game yet." },
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+
+                                // Display user's CameraX photo if captured
+                                if (!currentGame.photoUri.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Your Captured Photo",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    GamePhotoCard(photoPath = currentGame.photoUri)
+                                }
+                            }
+                        }
+
+                        // Edit button -> opens LogGameScreen pre-filled with this saved log
+                        Button(
+                            onClick = { onEditGame(currentGame.id.toInt()) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Edit Game Log")
+                        }
+
+                        // Delete button -> opens confirmation dialog before removing from Room
+                        OutlinedButton(
+                            onClick = { showDeleteDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Delete Game Log",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    } else {
+                        // Game has not been logged by the user yet
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Your Game Log",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "You haven't logged this game yet.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = { onLogNewGame(resolvedTitle, metadata.defaultPlatform) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Log This Game")
+                        }
                     }
                 }
             }
-        }
 
-        if (showDeleteDialog) {
-            val currentGame = roomGame
-            if (currentGame != null) {
+            // Confirmation Dialog for Delete
+            if (showDeleteDialog && currentGame != null) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
                     title = { Text("Delete Game Log") },
