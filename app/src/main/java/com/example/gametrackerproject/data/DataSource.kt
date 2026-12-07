@@ -36,6 +36,7 @@ object DataSource {
     )
 
     val sampleGames = listOf(
+        // --- Original 10 Games (with custom drawable cover posters) ---
         GameSuggestion(
             title = "The Legend of Zelda: Breath of the Wild",
             defaultPlatform = "Nintendo Switch 2",
@@ -135,6 +136,107 @@ object DataSource {
             generalRating = 4.3f,
             accentColor = Color(0xFF703B1E),
             posterResId = R.drawable.poster_star_wars_jedi
+        ),
+
+        GameSuggestion(
+            title = "The Witcher 3: Wild Hunt",
+            defaultPlatform = "PC",
+            releaseYear = "2015",
+            director = "Konrad Tomaszkiewicz",
+            description = "Monster slayer Geralt of Rivia searches across a war-torn continent for his adopted daughter, Ciri, pursued by the Wild Hunt.",
+            generalRating = 4.9f,
+            accentColor = Color(0xFF5C1E1E),
+            posterResId = R.drawable.poster_witcher_3
+        ),
+        GameSuggestion(
+            title = "Ghost of Tsushima",
+            defaultPlatform = "PS5",
+            releaseYear = "2020",
+            director = "Nate Fox",
+            description = "Samurai warrior Jin Sakai must set aside tradition and forge an unconventional path to liberate Tsushima Island from Mongol invaders.",
+            generalRating = 4.7f,
+            accentColor = Color(0xFF2B3A4A),
+            posterResId = R.drawable.poster_ghost_of_tsushima
+        ),
+        GameSuggestion(
+            title = "Alan Wake 2",
+            defaultPlatform = "PC",
+            releaseYear = "2023",
+            director = "Sam Lake & Kyle Rowley",
+            description = "FBI agent Saga Anderson investigates ritualistic murders in Bright Falls while writer Alan Wake tries to escape a dark dimension.",
+            generalRating = 4.6f,
+            accentColor = Color(0xFF1F2D3D),
+            posterResId = R.drawable.poster_alan_wake_2jpg
+        ),
+        GameSuggestion(
+            title = "Kingdom Come: Deliverance II",
+            defaultPlatform = "PC",
+            releaseYear = "2025",
+            director = "Daniel Vávra",
+            description = "Henry of Skalitz navigates civil war, medieval politics, and brutal swordplay in 15th-century Bohemia.",
+            generalRating = 4.7f,
+            accentColor = Color(0xFF6E3B1E),
+            posterResId = R.drawable.poster_kingdom_come_2
+        ),
+        GameSuggestion(
+            title = "Astro Bot",
+            defaultPlatform = "PS5",
+            releaseYear = "2024",
+            director = "Nicolas Doucet",
+            description = "Journey across colorful galaxies with Astro to rescue scattered crewmates and rebuild the PlayStation mothership.",
+            generalRating = 4.8f,
+            accentColor = Color(0xFF1B5E91),
+            posterResId = R.drawable.poster_astro_box
+        ),
+        GameSuggestion(
+            title = "Marvel's Spider-Man 2",
+            defaultPlatform = "PS5",
+            releaseYear = "2023",
+            director = "Bryan Intihar",
+            description = "Peter Parker and Miles Morales swing across an expanded New York City to confront Kraven the Hunter and the Venom symbiote.",
+            generalRating = 4.6f,
+            accentColor = Color(0xFF8A1C24),
+            posterResId = R.drawable.poster_spider_man_2
+        ),
+        GameSuggestion(
+            title = "Indiana Jones and the Great Circle",
+            defaultPlatform = "Xbox Series X",
+            releaseYear = "2024",
+            director = "Jerk Gustafsson",
+            description = "Set between Raiders and The Last Crusade, Indy uncovers an ancient mystery spanning the Vatican, Giza, and Sukhothai.",
+            generalRating = 4.5f,
+            accentColor = Color(0xFF6B4C2A),
+            posterResId = R.drawable.poster_indiana_jones
+        ),
+        GameSuggestion(
+            title = "Super Mario Odyssey",
+            defaultPlatform = "Nintendo Switch 2",
+            releaseYear = "2017",
+            director = "Kenta Motokura",
+            description = "Team up with Cappy to possess enemies and explore globe-trotting kingdoms to rescue Princess Peach from Bowser.",
+            generalRating = 4.8f,
+            accentColor = Color(0xFF9E2323),
+            posterResId = R.drawable.poster_super_mario
+        ),
+        GameSuggestion(
+            title = "Hollow Knight",
+            defaultPlatform = "Nintendo Switch 2",
+            releaseYear = "2017",
+            director = "Ari Gibson & William Pellen",
+            description = "Descend into the ruined insect kingdom of Hallownest in a hand-drawn subterranean action-adventure.",
+            generalRating = 4.8f,
+            accentColor = Color(0xFF283545),
+            posterResId = R.drawable.poster_hollow_knight
+        ),
+        GameSuggestion(
+            title = "Doom Eternal",
+            defaultPlatform = "Xbox Series X",
+            releaseYear = "2020",
+            director = "Hugo Martin",
+            description = "Become the Slayer in an ultra-fast, push-forward combat campaign to save humanity from Hell's invading armies.",
+            generalRating = 4.6f,
+            accentColor = Color(0xFF752A1B),
+            posterResId = R.drawable.poster_doom_eternal
         )
     )
 

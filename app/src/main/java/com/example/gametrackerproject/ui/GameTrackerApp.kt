@@ -19,10 +19,12 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -30,10 +32,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.gametrackerproject.worker.BacklogReminderWorker
 
-/**
- * Enum defining the 6 screens in our app (following Google's Cupcake codelab pattern).
- */
 enum class GameScreen {
     Home,
     Search,
@@ -45,15 +45,16 @@ enum class GameScreen {
 
 data class NavTab(val label: String, val route: String, val icon: ImageVector)
 
-/**
- * Root composable that manages navigation and switches between a Bottom Bar (portrait)
- * and a left-side Navigation Rail (landscape) to match our Penpot wireframes.
- */
 @Composable
 fun GameTrackerApp(viewModel: GameViewModel) {
     val navController = rememberNavController()
+    val context = LocalContext.current
 
-    // Detect screen orientation so the layout adapts cleanly in landscape mode
+    // Schedule unique periodic WorkManager background task once on app startup
+    LaunchedEffect(Unit) {
+        BacklogReminderWorker.schedulePeriodicReminder(context)
+    }
+
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -193,7 +194,7 @@ fun GameTrackerApp(viewModel: GameViewModel) {
                     )
                 }
 
-                // 5. Game Detail Screen (Supports both logged games and unlogged catalog games)
+                // 5. Game Detail Screen
                 composable(
                     route = "${GameScreen.GameDetail.name}/{gameId}?gameTitle={gameTitle}",
                     arguments = listOf(
@@ -226,7 +227,7 @@ fun GameTrackerApp(viewModel: GameViewModel) {
                     )
                 }
 
-                // 6. Profile & Settings Screen (Stats + Dark Mode Toggle)
+                // 6. Profile & Settings Screen
                 composable(GameScreen.Profile.name) {
                     ProfileScreen(viewModel = viewModel)
                 }

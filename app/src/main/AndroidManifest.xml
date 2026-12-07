@@ -9,6 +9,7 @@
 
     <!-- Runtime permission required by CameraX -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
